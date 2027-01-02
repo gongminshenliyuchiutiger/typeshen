@@ -7,7 +7,18 @@ import pystray
 from PIL import Image, ImageDraw
 
 from .config import find_asset
-from .hotkey import display_name
+from .hotkey import display_name, normalize_name
+
+_HOTKEY_PRESETS = [
+    ("ctrl_r", "右 Ctrl（預設）"),
+    ("alt_r", "右 Alt"),
+    ("shift_r", "右 Shift"),
+    ("f8", "F8"),
+    ("f9", "F9（筆電推薦）"),
+    ("f10", "F10"),
+    ("caps_lock", "Caps Lock"),
+    ("insert", "Insert"),
+]
 
 if TYPE_CHECKING:
     from .app import App
@@ -47,6 +58,20 @@ class Tray:
         cfg = lambda: app.cfg  # noqa: E731 每次都讀最新設定（重新載入後仍正確）
         menu = pystray.Menu(
             M(lambda item: f"快捷鍵：{display_name(cfg()['hotkey'])}", None, enabled=False),
+            M(
+                "切換快捷鍵",
+                pystray.Menu(
+                    *[
+                        M(
+                            label,
+                            (lambda k: lambda: app.set_hotkey(k))(key),
+                            checked=(lambda k: lambda item: normalize_name(cfg()["hotkey"]) == k)(key),
+                            radio=True,
+                        )
+                        for key, label in _HOTKEY_PRESETS
+                    ]
+                ),
+            ),
             pystray.Menu.SEPARATOR,
             M("自動（有金鑰用雲端，沒有就離線）", lambda: app.set_engine("auto"),
               checked=lambda item: cfg()["engine"] == "auto", radio=True),

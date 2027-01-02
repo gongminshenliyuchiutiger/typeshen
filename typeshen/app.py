@@ -240,6 +240,26 @@ class App:
         self.hotkeys.set_mode(mode)
         self.tray.refresh()
 
+    def set_hotkey(self, key_name: str) -> None:
+        old_key = self.cfg["hotkey"]
+        if old_key == key_name:
+            return
+        self.cfg["hotkey"] = key_name
+        self.hotkeys.stop()
+        try:
+            self.hotkeys = self._make_hotkeys()
+        except ValueError as e:
+            self.cfg["hotkey"] = old_key
+            self.hotkeys = self._make_hotkeys()
+            self.hotkeys.start()
+            self.overlay.post("error", str(e))
+            return
+        self.hotkeys.start()
+        self.cfg.save()
+        self.tray.refresh()
+        self.overlay.post("done", f"快捷鍵已切換為：{display_name(key_name)}")
+        log.info("快捷鍵已切換為：%s", key_name)
+
     def set_engine(self, engine: str) -> None:
         if engine == "groq" and not self.cfg.api_key:
             self.overlay.post("error", "請先設定 Groq API 金鑰")
